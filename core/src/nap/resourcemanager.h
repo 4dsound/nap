@@ -28,6 +28,9 @@ namespace nap
 	class RTTIObjectGraphItem;
 	template<typename ITEM> class ObjectGraph;
 	using RTTIObjectGraph = ObjectGraph<RTTIObjectGraphItem>;
+	using InstanceByIDMap	= std::unordered_map<std::string, rtti::Object*>;					// Map from object ID to object (non-owned)
+	using ObjectByIDMap		= std::unordered_map<std::string, std::unique_ptr<rtti::Object>>;	// Map from object ID to object (owned)
+	using FileLinkMap		= std::unordered_map<std::string, std::vector<std::string>>;		// Map from target file to multiple source files
 
 	/**
 	 * The resource manager is responsible for loading a JSON file that contains all the resources that are necessary for an application to run.
@@ -124,6 +127,11 @@ namespace nap
 		std::vector<rtti::ObjectPtr<T>> getObjects() const;
 
 		/**
+		 * @return all objects currently managed by this manager, mapped from their object ID.
+		 */
+		const ObjectByIDMap& getObjects() const;
+
+		/**
 		 * Creates an object and adds it to the manager.
 		 * @param type object type to create.
 		 * @return newly created object.
@@ -162,15 +170,18 @@ namespace nap
 		nap::Signal<> mPreResourcesLoadedSignal;
 
 		/**
+		 * Signal that is emitted right before the objects that are replaced by a (hot)load
+		 * are destroyed. Carries the old objects, which are still alive but destroyed
+		 * immediately after, so that receivers can release cached data keyed on them.
+		 */
+		nap::Signal<const std::vector<rtti::Object*>&> mResourcesReplacedSignal;
+
+		/**
 		 * Signal that is emitted after a file has been successfully loaded
 		 */
 		nap::Signal<> mPostResourcesLoadedSignal;
 
 	private:
-		using InstanceByIDMap	= std::unordered_map<std::string, rtti::Object*>;					// Map from object ID to object (non-owned)
-		using ObjectByIDMap		= std::unordered_map<std::string, std::unique_ptr<rtti::Object>>;	// Map from object ID to object (owned)
-		using FileLinkMap		= std::unordered_map<std::string, std::vector<std::string>>;		// Map from target file to multiple source files
-
 		class OverlayLinkResolver;
 
 		enum class EFileModified : uint8_t

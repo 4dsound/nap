@@ -373,6 +373,14 @@ namespace nap
 		void preResourcesLoaded();
 
 		/**
+		 * Occurs when objects are about to be destroyed and replaced by a (hot)load.
+		 * Carries the old objects, which are still alive but destroyed immediately after.
+		 * Forwards the call to all interested services so they can release cached data keyed on them.
+		 * This can only be called when the services have been initialized
+		 */
+		void resourcesReplaced(const std::vector<rtti::Object*>& objects);
+
+		/**
 		 * Occurs when resources have been successfully loaded by the resource manager
 		 * Forwards the call to all interested services.
 		 * This can only be called when the services have been initialized
@@ -498,6 +506,9 @@ namespace nap
 
 		// Called before resources are loaded
 		nap::Slot<> mPreResourcesLoadedSlot		= { [&]() -> void { preResourcesLoaded();  } };
+
+		// Called with the objects that are about to be destroyed and replaced by a (hot)load
+		nap::Slot<const std::vector<rtti::Object*>&> mResourcesReplacedSlot = { [&](const std::vector<rtti::Object*>& objects) -> void { resourcesReplaced(objects); } };
 
 		// Called after resources are loaded
 		nap::Slot<> mPostResourcesLoadedSlot	= { [&]() -> void { postResourcesLoaded(); } };

@@ -135,7 +135,7 @@ namespace nap
 		 * descriptor referencing a destroyed image view. All cached descriptors are cleared
 		 * here so they are re-created against the new textures on first use.
 		 */
-		void preResourcesLoaded() override;
+		void resourcesReplaced(const std::vector<rtti::Object*>& objects) override;
 
 		/**
 		 * Select the window all subsequent ImGUI calls apply to.

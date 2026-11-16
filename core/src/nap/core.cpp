@@ -156,6 +156,7 @@ namespace nap
 		// Listen to potential resource file changes and
 		// forward those to all registered services
 		mResourceManager->mPreResourcesLoadedSignal.connect(mPreResourcesLoadedSlot);
+		mResourceManager->mResourcesReplacedSignal.connect(mResourcesReplacedSlot);
 		mResourceManager->mPostResourcesLoadedSignal.connect(mPostResourcesLoadedSlot);
 
 		// Return service handle
@@ -167,6 +168,13 @@ namespace nap
 	{
 		for (auto& service : mServices)
 			service->preResourcesLoaded();
+	}
+
+
+	void Core::resourcesReplaced(const std::vector<rtti::Object*>& objects)
+	{
+		for (auto& service : mServices)
+			service->resourcesReplaced(objects);
 	}
 
 

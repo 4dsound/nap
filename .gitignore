@@ -4,6 +4,7 @@ install/
 lib/
 build/
 .idea/
+.opencode/
 .idea/workspace.xml
 py/.idea/
 lib/Clang/

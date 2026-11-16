@@ -1064,6 +1064,14 @@ namespace nap
 		virtual void preResourcesLoaded() override;
 
 		/**
+		 * Invoked with the objects that are about to be destroyed and replaced by a (hot)load.
+		 * Destroys the cached pipelines of replaced shaders, which are keyed on raw shader
+		 * pointers (see PipelineKey), so that a new shader allocated at the same address cannot
+		 * produce a stale cache hit.
+		 */
+		virtual void resourcesReplaced(const std::vector<rtti::Object*>& objects) override;
+
+		/**
 		 * Invoked when the resource manager is about to load resources.
 		 */
 		virtual void postResourcesLoaded() override;
