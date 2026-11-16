@@ -11,7 +11,7 @@ description: |
 
 1. (Re)generate the cmake project:
 '''
-cmake -S . -B build
+cmake -S . -B cmake_build_debug
 '''
 2. Build the target
-cmake --build build --target <target>
+cmake --build cmake_build_debug --target <target>

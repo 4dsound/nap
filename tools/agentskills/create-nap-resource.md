@@ -14,16 +14,14 @@ description: |
 3. Derive the class from <base_class>. Use the RTTI_ENABLE(<base_class>) macro on the first line after the {. If base classed not specified use Resource. 
 5. Override the init method from Resource the class.
 4. Add the NAPAPI macro between the class keyword and the class name.
-5. In the cpp file
+5. In the cpp file start with:
 '''
 #include <<name>.h>
-'''
 
-'''
 RTTI_BEGIN_CLASS(nap::<name>)
 RTTI_END_CLASS
 '''
 
-6. Create properties in <name> when explicitly asked. 
+6. Create properties in <name> when explicitly asked. Use the create-nap-property skill in that case.
 
 Don't implement anything unless explicitly asked.
