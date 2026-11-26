@@ -108,3 +108,9 @@ codesign_target(${PROJECT_NAME})
 # Install library and module json
 install(FILES $<TARGET_FILE:${PROJECT_NAME}> TYPE LIB OPTIONAL)
 install(FILES ${LIB_DIR}/${PROJECT_NAME}.json DESTINATION ${CMAKE_INSTALL_MODULEINFODIR} OPTIONAL)
+
+# Unit tests, enabled with -DNAP_BUILD_TESTS=ON
+if (NAP_BUILD_TESTS AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/test)
+    include(${NAP_ROOT}/cmake/nap_test.cmake)
+    nap_add_test(NAME ${PROJECT_NAME}_test LABEL ${PROJECT_NAME})
+endif ()

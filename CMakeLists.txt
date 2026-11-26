@@ -14,6 +14,14 @@ include(${NAP_ROOT}/cmake/nap_utilities.cmake)
 
 setup()
 
+# Unit tests, enabled with -DNAP_BUILD_TESTS=ON. Must be set before the
+# add_subdirectory() calls below: enable_testing() has to be in effect when
+# the modules register their tests.
+option(NAP_BUILD_TESTS "Build unit tests" OFF)
+if (NAP_BUILD_TESTS)
+    enable_testing()
+endif ()
+
 set(NAP_BUILD_CONTEXT source) # This is here just to guarantee backwards compatibility with 0.6 style NAP modules
 
 add_subdirectory(utility)

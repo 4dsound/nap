@@ -34,12 +34,12 @@ endif()
 enable_testing()
 
 # ensure failure without arguments
-add_test(NAME NoArguments COMMAND ${PROJECT_NAME})
-set_tests_properties(NoArguments PROPERTIES WILL_FAIL true)
+add_test(NAME FbxConverterNoArguments COMMAND ${PROJECT_NAME})
+set_tests_properties(FbxConverterNoArguments PROPERTIES WILL_FAIL true)
 
-# convert an fbx
-add_test(NAME ConvertFile COMMAND ${PROJECT_NAME} -o
-        $<TARGET_FILE_DIR:${PROJECT_NAME}>/res-test/vinyl_cover_converted.mesh
+# convert an fbx into the output directory
+add_test(NAME FbxConverterConvertFile COMMAND ${PROJECT_NAME} -o
+        $<TARGET_FILE_DIR:${PROJECT_NAME}>/res-test
         $<TARGET_FILE_DIR:${PROJECT_NAME}>/res-test/vinyl_cover.fbx)
 
 

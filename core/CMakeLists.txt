@@ -86,3 +86,10 @@ endif ()
 
 codesign_target(${PROJECT_NAME})
 install(FILES $<TARGET_FILE:${PROJECT_NAME}> TYPE LIB OPTIONAL)
+
+# Unit tests, enabled with -DNAP_BUILD_TESTS=ON. Core is not a module, so it
+# wires its tests directly instead of through nap_module.cmake.
+if (NAP_BUILD_TESTS)
+    include(${NAP_ROOT}/cmake/nap_test.cmake)
+    nap_add_test(NAME ${PROJECT_NAME}_test LABEL ${PROJECT_NAME})
+endif ()
