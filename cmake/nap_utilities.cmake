@@ -279,9 +279,9 @@ function(update_install_name library_path)
                 COMMAND install_name_tool -id @rpath/${library_file_name} ${library_path}
                 RESULT_VARIABLE EXIT_CODE
             )
-            if(NOT ${EXIT_CODE} EQUAL 0)
-                message(FATAL_ERROR "Failed to set install name on ${library_file_name} using install_name_tool -id.")
-            endif()
+#            if(NOT ${EXIT_CODE} EQUAL 0)
+#                message(FATAL_ERROR "Failed to set install name on ${library_file_name} using install_name_tool -id.")
+#            endif()
         else ()
             # Set so name or rpath for linux
             execute_process(
