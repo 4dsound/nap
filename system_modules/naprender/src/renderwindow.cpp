@@ -732,6 +732,7 @@ namespace nap
 			{
 				Logger::fatal("Unable to recreate swapchain: %s", errorState.toString().c_str());
 				assert(false);
+				return VK_NULL_HANDLE;
 			}
 		}
 
@@ -749,13 +750,30 @@ namespace nap
 		// re-creation is needed there. I don't like this to be the default, because the `vkAcquireNextImageKHR` should inform us about this.
 		{
 			EVideoDriver driver = mRenderService->getVideoDriver();
-			if (driver == EVideoDriver::Wayland || driver == EVideoDriver::Cocoa)
+			if (driver == EVideoDriver::Wayland)
 			{
 				auto diff = glm::abs(getBufferSize() - glm::ivec2(mSwapchainExtent.width, mSwapchainExtent.height));
 				if (diff.x + diff.y > 2)
 				{
 					mRecreateSwapchain = true;
 					return VK_NULL_HANDLE;
+				}
+			}
+			else if (driver == EVideoDriver::Cocoa)
+			{
+				// The drawable size of the CAMetalLayer is the ground truth for MoltenVK. SDL's reported buffer size can be stale
+				// when the host wraps the window and moves it between displays with a different pixel density, so compare against
+				// the surface's current extent instead and follow the layer.
+				VkSurfaceCapabilitiesKHR surface_capabilities;
+				if (vkGetPhysicalDeviceSurfaceCapabilitiesKHR(mRenderService->getPhysicalDevice(), mSurface, &surface_capabilities) == VK_SUCCESS)
+				{
+					auto diff = glm::abs(glm::ivec2(surface_capabilities.currentExtent.width, surface_capabilities.currentExtent.height) -
+						glm::ivec2(mSwapchainExtent.width, mSwapchainExtent.height));
+					if (diff.x + diff.y > 2)
+					{
+						mRecreateSwapchain = true;
+						return VK_NULL_HANDLE;
+					}
 				}
 			}
 		}
