@@ -344,27 +344,19 @@ namespace nap
 	{}
 
 
-	void IMGuiService::preResourcesLoaded()
+	void IMGuiService::resourcesReplaced(const std::vector<rtti::Object*>& objects)
 	{
-		// Cached descriptors reference image views of textures that are about to be
-		// replaced. Free the descriptor sets and clear the cache; new descriptors are
-		// created on first use. The sets are released once the GPU is idle.
-		mDescriptorDestroyedSlotTrashBin.clear();
-		for (const auto& pair : mDescriptors)
+		// Cached descriptors are keyed on raw Texture2D pointers and reference the image
+		// views of the textures they were created for. Release the descriptor sets of every
+		// replaced texture, so that a new texture allocated at the same address cannot
+		// return a stale descriptor; new sets are created on first use. The sets are
+		// released once the GPU is idle. The old texture is still alive at this point, so
+		// its slot is moved to the trash bin instead of deleted.
+		for (rtti::Object* object : objects)
 		{
-			VkDescriptorSet descriptor_set = pair.second;
-			mRenderService->queueVulkanObjectDestructor([this, descriptor_set](RenderService&)
-				{
-					mAllocator->free(descriptor_set);
-				});
+			if (auto texture = rtti_cast<Texture2D>(object); texture != nullptr)
+				handleTextureDestroyed(*texture);
 		}
-		mDescriptors.clear();
-
-		// Slots of textures that are about to be destroyed cannot be deleted while their
-		// signal is emitting; move them aside and let them be deleted on the next use.
-		for (auto& pair : mDescriptorDestroyedSlots)
-			mDescriptorDestroyedSlotTrashBin.emplace_back(std::move(pair.second));
-		mDescriptorDestroyedSlots.clear();
 	}
 
 

@@ -2445,24 +2445,63 @@ namespace nap
 	{
 	    assert(isInitialized());
 		waitDeviceIdle();
+	}
 
-		// Pipeline caches are keyed on raw shader pointers (see PipelineKey). When resources
-		// are (re)loaded, shaders can be destroyed and new ones allocated at the same address,
-		// which would produce a stale cache hit. The device is idle at this point, so the
-		// cached pipelines can be destroyed safely.
-		for (auto kvp : mPipelineCache)
-		{
-			vkDestroyPipeline(mDevice, kvp.second.mPipeline, nullptr);
-			vkDestroyPipelineLayout(mDevice, kvp.second.mLayout, nullptr);
-		}
-		mPipelineCache.clear();
 
-		for (auto kvp : mComputePipelineCache)
+	void RenderService::resourcesReplaced(const std::vector<rtti::Object*>& objects)
+	{
+		assert(isInitialized());
+
+		// Pipeline caches are keyed on raw shader pointers (see PipelineKey). Destroy the
+		// cached pipelines of every replaced shader, so that a new shader allocated at the
+		// same address cannot produce a stale cache hit. Destruction is deferred until the
+		// device is idle, the pipelines may still be in use by in-flight frames.
+		for (rtti::Object* object : objects)
 		{
-			vkDestroyPipeline(mDevice, kvp.second.mPipeline, nullptr);
-			vkDestroyPipelineLayout(mDevice, kvp.second.mLayout, nullptr);
+			if (auto shader = rtti_cast<Shader>(object); shader != nullptr)
+			{
+				for (auto kvp = mPipelineCache.begin(); kvp != mPipelineCache.end();)
+				{
+					if (kvp->first.mShader == shader)
+					{
+						VkPipeline pipeline = kvp->second.mPipeline;
+						VkPipelineLayout layout = kvp->second.mLayout;
+						queueVulkanObjectDestructor([this, pipeline, layout](RenderService&)
+						{
+							vkDestroyPipeline(mDevice, pipeline, nullptr);
+							vkDestroyPipelineLayout(mDevice, layout, nullptr);
+						});
+						kvp = mPipelineCache.erase(kvp);
+					}
+					else
+					{
+						++kvp;
+					}
+				}
+			}
+
+			if (auto compute_shader = rtti_cast<ComputeShader>(object); compute_shader != nullptr)
+			{
+				for (auto kvp = mComputePipelineCache.begin(); kvp != mComputePipelineCache.end();)
+				{
+					if (kvp->first.mShader == compute_shader)
+					{
+						VkPipeline pipeline = kvp->second.mPipeline;
+						VkPipelineLayout layout = kvp->second.mLayout;
+						queueVulkanObjectDestructor([this, pipeline, layout](RenderService&)
+						{
+							vkDestroyPipeline(mDevice, pipeline, nullptr);
+							vkDestroyPipelineLayout(mDevice, layout, nullptr);
+						});
+						kvp = mComputePipelineCache.erase(kvp);
+					}
+					else
+					{
+						++kvp;
+					}
+				}
+			}
 		}
-		mComputePipelineCache.clear();
 	}
 
 

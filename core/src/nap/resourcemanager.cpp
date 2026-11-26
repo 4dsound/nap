@@ -172,6 +172,12 @@ namespace nap
 	}
 
 
+	const ObjectByIDMap& ResourceManager::getObjects() const
+	{
+		return mObjects;
+	}
+
+
 	ResourceManager::~ResourceManager()
 	{
 		stopAndDestroyAllObjects();
@@ -462,6 +468,19 @@ namespace nap
 		std::unordered_set<std::string> objects_ids_to_delete;
 		for (auto& kvp : objects_to_update)
 			objects_ids_to_delete.insert(kvp.first);
+
+		// Emit the old objects that are about to be replaced while they are still alive,
+		// so that services can release cached data keyed on them (e.g. Vulkan pipelines
+		// and GUI texture descriptors are keyed on raw resource pointers)
+		std::vector<rtti::Object*> replaced_objects;
+		replaced_objects.reserve(objects_ids_to_delete.size());
+		for (const std::string& object_id : objects_ids_to_delete)
+		{
+			ObjectByIDMap::iterator existing_object = mObjects.find(object_id);
+			if (existing_object != mObjects.end())
+				replaced_objects.push_back(existing_object->second.get());
+		}
+		mResourcesReplacedSignal.trigger(replaced_objects);
 
 		destroyObjects(objects_ids_to_delete, object_graph);
 

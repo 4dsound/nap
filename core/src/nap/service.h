@@ -174,6 +174,13 @@ namespace nap
 		virtual void preResourcesLoaded()												{ }
 
 		/**
+		 * Invoked when objects in the resource manager are about to be destroyed and replaced
+		 * by a (hot)load. Receives the old objects, which are still alive but destroyed
+		 * immediately after, allowing services to release cached data keyed on them.
+		 */
+		virtual void resourcesReplaced(const std::vector<rtti::Object*>& objects)		{ }
+
+		/**
 		 * Invoked after the resource manager successfully loaded resources
 		 */
 		virtual void postResourcesLoaded()												{ }
