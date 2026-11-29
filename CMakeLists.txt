@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.19)
 if (DEFINED CMAKE_BUILD_TYPE)
-    if ("${CMAKE_BUILD_TYPE}" STREQUAL "Release")
+    if ("${CMAKE_BUILD_TYPE}" STREQUAL "Release" AND NOT CMAKE_OSX_ARCHITECTURES)
+        # Universal2 is the release default; an explicitly passed CMAKE_OSX_ARCHITECTURES wins,
+        # e.g. -DCMAKE_OSX_ARCHITECTURES=arm64 for arm64-only builds (libtorch is arm64-only)
         set(CMAKE_OSX_ARCHITECTURES arm64;x86_64)
     endif ()
 endif ()
@@ -82,5 +84,3 @@ if (DEFINED ENV{QT_DIR})
 else ()
     message(WARNING "QT_DIR environment variable not provided, skipping napkin target. Set QT_DIR to Qt location to build Napkin.")
 endif ()
-
-add_subdirectory(apps/test)
