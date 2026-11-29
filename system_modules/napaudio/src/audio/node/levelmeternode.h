@@ -28,6 +28,7 @@ namespace nap
 		 */
 		class NAPAPI LevelMeterNode : public Node
 		{
+			RTTI_ENABLE(Node)
 		public:
 			enum class EType
 			{
