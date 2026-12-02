@@ -137,7 +137,10 @@ system_modules/naplicense/thirdparty/cryptopp/linux/*/lib/libcryptopp.a
 !system_modules/napaudio/thirdparty/libsndfile/macos/universal/lib/
 !system_modules/napaudio/thirdparty/mpg123/macos/universal/lib/
 !system_modules/naposc/thirdparty/oscpack/macos/universal/lib/
-!system_modules/napmidi/thirdparty/rtmidi/macos/universal/lib/
+!system_modules/naprtmidi/thirdparty/rtmidi/macos/universal/lib/
+!system_modules/naprtmidi/thirdparty/rtmidi/linux/arm64/lib/
+!system_modules/naprtmidi/thirdparty/rtmidi/linux/x86_64/lib/
+!system_modules/naprtmidi/thirdparty/rtmidi/msvc/x86_64/lib/
 !thirdparty/rttr/macos/universal/bin/
 !thirdparty/python/macos/universal/bin/
 !thirdparty/python/macos/universal/lib/
