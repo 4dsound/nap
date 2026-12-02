@@ -537,7 +537,7 @@
                                     "Usage": "Static",
                                     "CullMode": "Back",
                                     "PolygonMode": "Fill",
-                                    "Path": "vinyl_cover_1.mesh"
+                                    "Path": "vinyl_cover_Cover.mesh"
                                 },
                                 {
                                     "Type": "nap::ShaderFromFile",
@@ -572,7 +572,7 @@
                                     "Usage": "Static",
                                     "CullMode": "Back",
                                     "PolygonMode": "Fill",
-                                    "Path": "vinyl_cover_0.mesh"
+                                    "Path": "vinyl_cover_Vinyl.mesh"
                                 },
                                 {
                                     "Type": "nap::Material",
