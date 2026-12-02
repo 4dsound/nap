@@ -6,6 +6,7 @@
 #include "stringutils.h"
 
 // Std Includes
+#include <cstdint>
 #include <regex>
 #include <cctype>
 #include <string.h>
@@ -120,6 +121,16 @@ namespace nap
 			std::regex_iterator<std::string::const_iterator> rit(str.begin(), str.end(), re);
 			std::regex_iterator<std::string::const_iterator> rend;
 			return rit != rend ? rit->str() : str;
+		}
+
+
+		std::string removeNamespaces(const std::string &str)
+		{
+			auto pos = str.rfind("::");
+			if (pos != str.size() && pos < str.size() - 2)
+				return str.substr(pos + 2, str.size() - pos - 2);
+			else
+				return str;
 		}
 
 

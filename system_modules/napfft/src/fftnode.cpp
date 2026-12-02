@@ -14,20 +14,15 @@ RTTI_END_CLASS
 
 namespace nap
 {
-	FFTNode::FFTNode(audio::NodeManager& nodeManager, FFTBuffer::EOverlap overlaps) :
+	FFTNode::FFTNode(audio::NodeManager& nodeManager, int fftBufferSize, FFTBuffer::EOverlap overlaps) :
 		audio::Node(nodeManager)
 	{
-		const auto buffer_size = getNodeManager().getInternalBufferSize();
-		assert(buffer_size >= 2);
-
-		mFFTBuffer = std::make_unique<FFTBuffer>(buffer_size, overlaps);
-		getNodeManager().registerRootProcess(*this);
+		mFFTBuffer = std::make_unique<FFTBuffer>(fftBufferSize, overlaps);
 	}
 
 
 	FFTNode::~FFTNode()
 	{
-		getNodeManager().unregisterRootProcess(*this);
 	}
 
 

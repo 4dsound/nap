@@ -8,7 +8,7 @@ if (WIN32)
     set(lib_dir ${platform_dir}/bin)
     set(implib_dir ${platform_dir}/lib)
 else ()
-    set(include_dir ${platform_dir}/include ${platform_dir}/include)
+    set(include_dir ${platform_dir}/include)
     set(lib_dir ${platform_dir}/lib)
     set(implib_dir ${platform_dir}/lib)
 endif()
@@ -16,4 +16,18 @@ set(implib ${implib_dir}/${implib_prefix}${PROJECT_NAME}${implib_suffix})
 set(dll ${lib_dir}/${dll_prefix}${PROJECT_NAME}${dll_suffix})
 
 add_import_library(${PROJECT_NAME} ${implib} ${dll} ${include_dir})
-target_include_directories(${PROJECT_NAME} INTERFACE ${include_dir}/SDL3) # Makes sure sdl headers can be included within the SDL3 subfolder as well
+
+if (APPLE)
+    set(bin_dir ${platform_dir}/bin)
+    set(static_lib ${bin_dir}/${static_lib_prefix}${PROJECT_NAME}${static_lib_suffix})
+    add_static_import_library(${PROJECT_NAME}${static_suffix} ${static_lib} ${include_dir})
+elseif (WIN32)
+    set(static_lib ${platform_dir}/static/SDL3-static.lib)
+    add_static_import_library(${PROJECT_NAME}${static_suffix} ${static_lib} ${include_dir})
+else()
+    add_import_library(${PROJECT_NAME}${static_suffix} ${implib} ${dll} ${include_dir})
+endif ()
+
+
+#target_include_directories(${PROJECT_NAME} INTERFACE ${include_dir}/SDL3) # Makes sure sdl headers can be included within the SDL3 subfolder as well
+

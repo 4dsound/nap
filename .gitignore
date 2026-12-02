@@ -4,6 +4,7 @@ install/
 lib/
 build/
 .idea/
+.opencode/
 .idea/workspace.xml
 py/.idea/
 lib/Clang/
@@ -14,6 +15,9 @@ core/Debug/
 .vscode/
 vs/
 cache/
+cmake-build-debug/*
+cmake-build-release/*
+cmake_build_debug/
 system_modules/napof/Debug/
 system_modules/napof/Release/
 system_modules/napgui/Debug/
@@ -103,6 +107,7 @@ thirdparty/rttr/macos/*
 !thirdparty/rttr/macos/universal
 thirdparty/rttr/msvc/*
 !thirdparty/rttr/msvc/x86_64
+!thirdparty/rttr/msvc/x86_64/lib
 thirdparty/rttr/linux/*
 !thirdparty/rttr/linux/x86_64
 !thirdparty/rttr/linux/armhf
@@ -149,3 +154,4 @@ system_modules/naplicense/thirdparty/cryptopp/linux/*/lib/libcryptopp.a
 !thirdparty/cmake/macos/x86_64/bin/
 !thirdparty/cmake/macos/x86_64/share/*/*
 thirdparty/docker_images/cmake
+

@@ -54,7 +54,7 @@ namespace nap
 				leftOutputBuffer[i] = (*leftInputBuffer)[i] * mLeftGain;
 			
 			for (auto i = 0; i < rightOutputBuffer.size(); ++i)
-				rightOutputBuffer[i] = (*rightInputBuffer)[i] * mRightGain;
+				rightOutputBuffer[i] = (*leftInputBuffer)[i] * mRightGain;
 		}
 		
 	}

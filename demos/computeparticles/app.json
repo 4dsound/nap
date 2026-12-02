@@ -5,6 +5,7 @@
     "Version": "1.0.0",
     "Data": "data/computeparticles.json",
     "PathMapping": "cache/path_mapping.json",
+    "ServiceConfig": "",
     "RequiredModules": [
         "napcomputeparticles",
         "napapp",

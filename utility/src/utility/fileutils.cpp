@@ -6,6 +6,7 @@
 #include "fileutils.h"
 
 // External Includes
+#include <cstdint>
 #include <cstring>
 
 // clang-format off

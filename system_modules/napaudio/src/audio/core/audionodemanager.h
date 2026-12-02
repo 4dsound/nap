@@ -195,7 +195,7 @@ namespace nap
 				if (process != nullptr)
 				{
 					process->mSelf = owner.get();
-					registerProcess(*process);
+					registerProcess(owner.get());
 				}
 
 				return owner;
@@ -213,7 +213,7 @@ namespace nap
 
 
 		private:
-			// Used to register all nodes and audio processes on construction. Threadsafe.
+			// Used by the nodes and audio processes to register themselves on construction
 			void registerProcess(Process& process);
 
 			// Used by all nodes and audio processes to unregister themselves from their destructor. Threadsafe.

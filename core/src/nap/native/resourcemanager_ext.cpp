@@ -21,11 +21,19 @@ namespace nap
     }
 
 
+	bool ResourceManager::deserialize(const std::string& json, rtti::DeserializeResult& readResult, utility::ErrorState& errorState)
+	{
+		return deserializeJSON(json, EPropertyValidationMode::DisallowMissingProperties, rtti::EPointerPropertyMode::NoRawPointers, getFactory(), readResult, errorState);
+	}
+
+
     void ResourceManager::checkForFileChanges()
     {
         std::vector<std::string> modified_files;
         if (mDirectoryWatcher != nullptr && mDirectoryWatcher->update(modified_files))
         {
+            auto previousDir = nap::utility::getCWD();
+            nap::utility::changeDir(mWatchedDirectory);
             for (std::string& modified_file : modified_files)
             {
                 // Multiple events for the same file may occur, and we do not want to reload for every event given.
@@ -72,6 +80,7 @@ namespace nap
                     }
                 }
             }
+            nap::utility::changeDir(previousDir);
         }
-    }    
+    }
 }

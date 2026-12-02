@@ -28,7 +28,7 @@
 #include <nap/logger.h>
 #include <sceneservice.h>
 #include <scene.h>
-#include <SDL_vulkan.h>
+#include <SDL3/SDL_vulkan.h>
 #include <glslang/Public/ShaderLang.h>
 #include <nap/assert.h>
 #include <mathutils.h>
@@ -520,8 +520,12 @@ namespace nap
 	static bool createSurface(SDL_Window* window, VkInstance instance, VkSurfaceKHR& outSurface, utility::ErrorState& errorState)
 	{
 		// TODO: Use system allocator
-		return errorState.check(SDL_Vulkan_CreateSurface(window, instance, NULL, &outSurface),
-			"Unable to create Vulkan compatible surface using SDL");
+		if (!SDL_Vulkan_CreateSurface(window, instance, NULL, &outSurface))
+		{
+			const char* sdlErr = SDL_GetError();
+			return errorState.check(false, "Unable to create Vulkan compatible surface using SDL: %s", sdlErr ? sdlErr : "unknown error");
+		}
+		return true;
 	}
 
 
@@ -541,7 +545,7 @@ namespace nap
 		std::vector<const char*> ext_names;
 		ext_names.reserve(extensionNames.size());
 		for (const auto& ext : extensionNames)
-			// if (ext != "VK_KHR_portability_enumeration") // Filter this extension as it fails to initialize on Mac OS
+			if (ext != "VK_KHR_portability_enumeration") // Filter this extension as it fails to initialize on Mac OS
 				ext_names.emplace_back(ext.c_str());
 
 		// Get the supported vulkan instance version, only supported by newer (1.1) loaders.
@@ -1368,25 +1372,31 @@ namespace nap
 
 	void RenderService::addWindow(RenderWindow& window)
 	{
-		if (!window.isEmbedded())
+		getCore().runOnMainThread([&]()
 		{
-			// Set default window icon
-			if (mSetWindowIcon)
+			if (!window.isEmbedded())
 			{
-				auto* window_icon = getOrCreateDefaultWindowIcon(getModule());
-				if (window_icon != nullptr && !SDL_SetWindowIcon(window.getNativeWindow(), window_icon))
+				// Set default window icon
+				if (getCore().getProjectInfo() != nullptr)
 				{
-					Logger::error("Unable to set '%s' icon: %s",
-								  window.mID.c_str(), SDL::getSDLError().c_str());
+					if (mSetWindowIcon)
+					{
+						auto* window_icon = getOrCreateDefaultWindowIcon(getModule());
+						if (window_icon != nullptr && !SDL_SetWindowIcon(window.getNativeWindow(), window_icon))
+						{
+							Logger::error("Unable to set '%s' icon: %s",
+								window.mID.c_str(), SDL::getSDLError().c_str());
+						}
+					}
 				}
+
+				// Enable text input
+				SDL::enableTextInput(window.getNativeWindow());
+
+				// Attempt to restore cached settings
+				restoreWindow(window);
 			}
-
-			// Enable text input
-			SDL::enableTextInput(window.getNativeWindow());
-
-			// Attempt to restore cached settings
-			restoreWindow(window);
-		}
+		});
 
 		// Add and notify listeners
 		mWindows.emplace_back(&window);
@@ -1770,25 +1780,44 @@ namespace nap
 	// Set the currently active renderer
 	bool RenderService::init(nap::utility::ErrorState& errorState)
 	{
-		// Get config
-		auto* config = getConfiguration<RenderServiceConfiguration>();
-
 		// Attempt to initialize SDL video subsystem if not yet available
 		// TODO: Try to find a more clean, optimized way of handling this.
-		if (!SDL::videoInitialized())
+		bool result = false;
+		getCore().runOnMainThread([&]()
 		{
-			mSDLInitialized = SDL::initVideo(config->mVideoDriver, errorState);
-			if (!errorState.check(mSDLInitialized, "Failed to init video subsystem"))
-				return false;
-		}
+			auto config = static_cast<const RenderService*>(this)->getConfiguration<RenderServiceConfiguration>();
 
-		// Store selected video back-end
-		mVideoDriver = fromString(SDL::getCurrentVideoDriver());
-		Logger::info("Video backend: %s", toString(mVideoDriver).c_str());
-		
+			// In headless mode there is no window to present and nothing is
+			// rendered: skip SDL video initialization entirely so the app can
+			// run without X11/Wayland and without any video device at all.
+			if (config->mHeadless)
+			{
+				mHeadless = true;
+				Logger::info("Video backend: none (headless)");
+				result = true;
+				return;
+			}
+
+			if (!SDL::videoInitialized())
+			{
+				mSDLInitialized = SDL::initVideo(config->mVideoDriver, errorState);
+				if (!errorState.check(mSDLInitialized, "Failed to init video subsystem"))
+					return;
+			}
+
+			// Store selected video back-end
+			mVideoDriver = fromString(SDL::getCurrentVideoDriver());
+			auto driver_string = toString(mVideoDriver);
+			Logger::info("Video backend: %s", driver_string.c_str());
+			result = true;
+		});
+		if (!result)
+			return false;
+
 		// Store config property
+		auto* config = getConfiguration<RenderServiceConfiguration>();
 		mSetWindowIcon = config->mSetWindowIcon;
-		
+
 		// Initialize engine
 		return initEngine(errorState);
 	}
@@ -1969,13 +1998,16 @@ namespace nap
 
 		// Temporary window used to bind an SDL_Window and Vulkan surface together. 
 		// Allows for easy destruction of previously created and assigned resources when initialization fails.
-		DummySurface dummy_surface(mInstance);
+		std::unique_ptr<DummySurface> dummy_surface = std::make_unique<DummySurface>(mInstance);
 		if (!mHeadless)
 		{
-			// Create surface based on new or existing window
-			auto available = render_config->mWindowHandle != nullptr ?
-				dummy_surface.init(reinterpret_cast<SDL_Window*>(render_config->mWindowHandle), errorState) :
-				dummy_surface.init(errorState);
+			bool available = false;
+			getCore().runOnMainThread([&](){
+				// Create surface based on new or existing window
+				available = render_config->mWindowHandle != nullptr ?
+					dummy_surface->init(reinterpret_cast<SDL_Window*>(render_config->mWindowHandle), errorState) :
+					dummy_surface->init(errorState);
+			});
 
 			// Make sure it's available
 			if (!available)
@@ -1989,7 +2021,7 @@ namespace nap
 		VkQueueFlags req_queue_capabilities = getQueueFlags(render_config->mEnableCompute);
 
 		// Request a single (unified) family queue that supports the full set of QueueFamilyOptions in mQueueFamilies, meaning graphics/transfer and compute
-		if (!selectPhysicalDevice(mInstance, pref_gpu, mAPIVersion, dummy_surface.mSurface, req_queue_capabilities, mPhysicalDevice, errorState))
+		if (!selectPhysicalDevice(mInstance, pref_gpu, mAPIVersion, dummy_surface->mSurface, req_queue_capabilities, mPhysicalDevice, errorState))
 			return false;
 
 		// Sample physical device features and notify
@@ -2078,15 +2110,25 @@ namespace nap
 			frame.mQueueSubmitOps = 0;
 		}
 
-		// Try to load .ini file and extract saved settings, allowed to fail
-		nap::utility::ErrorState ini_error;
-		if (!loadIni(getIniFilePath(), ini_error))
+		if (getCore().getProjectInfo() != nullptr)
 		{
-			ini_error.fail("Unable to load: %s", getIniFilePath().c_str());
-			nap::Logger::warn(errorState.toString());
+			// Try to load .ini file and extract saved settings, allowed to fail
+			nap::utility::ErrorState ini_error;
+			if (!loadIni(getIniFilePath(), ini_error))
+			{
+				ini_error.fail("Unable to load: %s", getIniFilePath().c_str());
+				nap::Logger::warn(errorState.toString());
+			}
+
 		}
 
 		mInitialized = true;
+
+		// Destruct the helper dummy surface on the main thread.
+		getCore().runOnMainThread([&](){
+			dummy_surface = nullptr;
+		});
+
 		return true;
 	}
 
@@ -2387,6 +2429,9 @@ namespace nap
 	    if(isInitialized()) 
 		    waitDeviceIdle();
 
+		if (getCore().getProjectInfo() == nullptr)
+			return;
+
 		utility::ErrorState write_error;
 		if (mEnableCaching && !writeIni(getIniFilePath(), write_error))
 		{
@@ -2400,6 +2445,63 @@ namespace nap
 	{
 	    assert(isInitialized());
 		waitDeviceIdle();
+	}
+
+
+	void RenderService::resourcesReplaced(const std::vector<rtti::Object*>& objects)
+	{
+		assert(isInitialized());
+
+		// Pipeline caches are keyed on raw shader pointers (see PipelineKey). Destroy the
+		// cached pipelines of every replaced shader, so that a new shader allocated at the
+		// same address cannot produce a stale cache hit. Destruction is deferred until the
+		// device is idle, the pipelines may still be in use by in-flight frames.
+		for (rtti::Object* object : objects)
+		{
+			if (auto shader = rtti_cast<Shader>(object); shader != nullptr)
+			{
+				for (auto kvp = mPipelineCache.begin(); kvp != mPipelineCache.end();)
+				{
+					if (kvp->first.mShader == shader)
+					{
+						VkPipeline pipeline = kvp->second.mPipeline;
+						VkPipelineLayout layout = kvp->second.mLayout;
+						queueVulkanObjectDestructor([this, pipeline, layout](RenderService&)
+						{
+							vkDestroyPipeline(mDevice, pipeline, nullptr);
+							vkDestroyPipelineLayout(mDevice, layout, nullptr);
+						});
+						kvp = mPipelineCache.erase(kvp);
+					}
+					else
+					{
+						++kvp;
+					}
+				}
+			}
+
+			if (auto compute_shader = rtti_cast<ComputeShader>(object); compute_shader != nullptr)
+			{
+				for (auto kvp = mComputePipelineCache.begin(); kvp != mComputePipelineCache.end();)
+				{
+					if (kvp->first.mShader == compute_shader)
+					{
+						VkPipeline pipeline = kvp->second.mPipeline;
+						VkPipelineLayout layout = kvp->second.mLayout;
+						queueVulkanObjectDestructor([this, pipeline, layout](RenderService&)
+						{
+							vkDestroyPipeline(mDevice, pipeline, nullptr);
+							vkDestroyPipelineLayout(mDevice, layout, nullptr);
+						});
+						kvp = mComputePipelineCache.erase(kvp);
+					}
+					else
+					{
+						++kvp;
+					}
+				}
+			}
+		}
 	}
 
 
@@ -2503,7 +2605,10 @@ namespace nap
 
 		if (mSDLInitialized)
 		{
-			SDL::shutdownVideo();
+			getCore().runOnMainThread([&]()
+			{
+				SDL::shutdownVideo();
+			});
 			mSDLInitialized = false;
 		}
 

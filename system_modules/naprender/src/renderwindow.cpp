@@ -10,8 +10,8 @@
 #include <renderservice.h>
 #include <nap/core.h>
 #include <nap/logger.h>
-#include <SDL_vulkan.h>
-#include <SDL_hints.h>
+#include <SDL3/SDL_vulkan.h>
+#include <SDL3/SDL_hints.h>
 #include <mathutils.h>
 
 RTTI_BEGIN_ENUM(nap::RenderWindow::EPresentationMode)
@@ -89,8 +89,14 @@ namespace nap
 	{
 		// Use SDL to create the surface
 		// TODO: Pass our own allocator instead of using system default
-		return errorState.check(SDL_Vulkan_CreateSurface(window, instance, NULL, &outSurface),
-			"Unable to create Vulkan compatible surface using SDL");
+		bool result = SDL_Vulkan_CreateSurface(window, instance, NULL, &outSurface);
+		if (!result)
+		{
+			std::string msg = SDL_GetError();
+			errorState.fail("Unable to create Vulkan compatible surface using SDL: %s", msg.c_str());
+			return false;
+		}
+		return true;
 	}
 
 
@@ -448,13 +454,13 @@ namespace nap
 	//////////////////////////////////////////////////////////////////////////
 
 
-	RenderWindow::RenderWindow(Core& core) :
+	RenderWindow::RenderWindow(Core& core) : mCore(core),
 		mRenderService(core.getService<RenderService>())
 	{ }
 
 
 	RenderWindow::RenderWindow(Core& core, SDL_Window* windowHandle) :
-		mRenderService(core.getService<RenderService>()), mExternalHandle(windowHandle)
+		mCore(core), mRenderService(core.getService<RenderService>()), mExternalHandle(windowHandle)
 	{ }
 
 
@@ -483,7 +489,10 @@ namespace nap
 		}
 
 		// Destroy SDL Window
-		SDL_DestroyWindow(mSDLWindow);
+		mCore.runOnMainThread([&]()
+		{
+			SDL_DestroyWindow(mSDLWindow);
+		});
 		mSDLWindow = nullptr;
 	}
 
@@ -499,8 +508,16 @@ namespace nap
 		// An external handle is provided by an external environment, when the window is embedded.
 		// Standalone nap applications have no handle, applets generally do.
 		assert(mSDLWindow == nullptr);
-		mSDLWindow = mExternalHandle != nullptr ? mExternalHandle :
-			createSDLWindow(*this, errorState);
+		if (mExternalHandle != nullptr)
+			mSDLWindow = mExternalHandle;
+		else
+		{
+			// Defer creation of the SDL window to the main thread if necessary.
+			mCore.runOnMainThread([&]()
+			{
+				mSDLWindow = createSDLWindow(*this, errorState);
+			});
+		}
 
 		// Ensure window is valid
 		if (mSDLWindow == nullptr)
@@ -524,7 +541,12 @@ namespace nap
 
 		// Create render surface for window
 		VkPhysicalDevice pyshical_device = mRenderService->getPhysicalDevice();
-		if (!createSurface(mSDLWindow, mRenderService->getVulkanInstance(), mSurface, errorState))
+		bool surfaceCreated = false;
+		mCore.runOnMainThread([&]()
+		{
+			surfaceCreated = createSurface(mSDLWindow, mRenderService->getVulkanInstance(), mSurface, errorState);
+		});
+		if (!surfaceCreated)
 			return false;
 
 		// Get compatible Vulkan presentation mode
@@ -570,14 +592,20 @@ namespace nap
 
 	void RenderWindow::show()
 	{
-		SDL::showWindow(mSDLWindow, true);
-		SDL::raiseWindow(mSDLWindow);
+		mCore.runOnMainThread([&]()
+		{
+			SDL::showWindow(mSDLWindow, true);
+			SDL::raiseWindow(mSDLWindow);
+		});
 	}
 
 
 	void RenderWindow::hide()
 	{
-		SDL::showWindow(mSDLWindow, false);
+		mCore.runOnMainThread([&]()
+		{
+			SDL::showWindow(mSDLWindow, false);
+		});
 	}
 
 
@@ -626,6 +654,12 @@ namespace nap
 	const glm::ivec2 RenderWindow::getBufferSize() const
 	{
 		return SDL::getDrawableWindowSize(mSDLWindow);
+	}
+
+
+	const glm::ivec2 RenderWindow::getSwapchainSize() const
+	{
+		return { static_cast<int>(mSwapchainExtent.width), static_cast<int>(mSwapchainExtent.height) };
 	}
 
 
@@ -698,6 +732,7 @@ namespace nap
 			{
 				Logger::fatal("Unable to recreate swapchain: %s", errorState.toString().c_str());
 				assert(false);
+				return VK_NULL_HANDLE;
 			}
 		}
 
@@ -710,14 +745,36 @@ namespace nap
 
 		// Under a wayland session, 'vkAcquireNextImageKHR' doesn't fail when the active swap chain extent doesn't match the surface.
 		// This path ensures that, under wayland, the swapchain is re-created when the buffer / swap delta exceeds 2 texels.
-		// I don't like this to be the default, because the `vkAcquireNextImageKHR` should  inform us about this.
-		if (mRenderService->getVideoDriver() == EVideoDriver::Wayland)
+		// On macOS (MoltenVK) the surface reports its extent as the current drawable size of the layer, which can
+		// lag behind the window when it moves between displays with a different pixel density, so the same
+		// re-creation is needed there. I don't like this to be the default, because the `vkAcquireNextImageKHR` should inform us about this.
 		{
-			auto diff = glm::abs(getBufferSize() - glm::ivec2(mSwapchainExtent.width, mSwapchainExtent.height));
-			if (diff.x + diff.y > 2)
+			EVideoDriver driver = mRenderService->getVideoDriver();
+			if (driver == EVideoDriver::Wayland)
 			{
-				mRecreateSwapchain = true;
-				return VK_NULL_HANDLE;
+				auto diff = glm::abs(getBufferSize() - glm::ivec2(mSwapchainExtent.width, mSwapchainExtent.height));
+				if (diff.x + diff.y > 2)
+				{
+					mRecreateSwapchain = true;
+					return VK_NULL_HANDLE;
+				}
+			}
+			else if (driver == EVideoDriver::Cocoa)
+			{
+				// The drawable size of the CAMetalLayer is the ground truth for MoltenVK. SDL's reported buffer size can be stale
+				// when the host wraps the window and moves it between displays with a different pixel density, so compare against
+				// the surface's current extent instead and follow the layer.
+				VkSurfaceCapabilitiesKHR surface_capabilities;
+				if (vkGetPhysicalDeviceSurfaceCapabilitiesKHR(mRenderService->getPhysicalDevice(), mSurface, &surface_capabilities) == VK_SUCCESS)
+				{
+					auto diff = glm::abs(glm::ivec2(surface_capabilities.currentExtent.width, surface_capabilities.currentExtent.height) -
+						glm::ivec2(mSwapchainExtent.width, mSwapchainExtent.height));
+					if (diff.x + diff.y > 2)
+					{
+						mRecreateSwapchain = true;
+						return VK_NULL_HANDLE;
+					}
+				}
 			}
 		}
 
@@ -1086,8 +1143,14 @@ namespace nap
 
 	int RenderWindow::getDisplayIndex() const
 	{
-		return mSDLWindow != nullptr ?
-			SDL::getDisplayIndex(mSDLWindow) : -1;
+		if (mSDLWindow == nullptr)
+			return -1;
+		int result;
+		mCore.runOnMainThread([&]()
+		{
+			result = SDL::getDisplayIndex(mSDLWindow);
+		});
+		return result;
 	}
 
 

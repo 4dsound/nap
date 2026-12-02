@@ -4,6 +4,9 @@
 
 #include "portaudioservice.h"
 
+// Linux ALSA real-time scheduling
+#include <pa_linux_alsa.h>
+
 // Std includes
 #include <iostream>
 
@@ -297,17 +300,20 @@ namespace nap
             if (mInputDeviceIndex >= 0)
             {
 #ifdef __APPLE__
-            	inputParameters.suggestedLatency = 0.f;
+                inputParameters.suggestedLatency = 0.f;
 #else
-            	inputParameters.suggestedLatency = Pa_GetDeviceInfo(mInputDeviceIndex)->defaultLowInputLatency;
+                inputParameters.suggestedLatency = Pa_GetDeviceInfo(mInputDeviceIndex)->defaultLowInputLatency;
 #endif
                 inputParamsPtr = &inputParameters;
             }
-
-			PaStreamParameters* outputParamsPtr = nullptr;
+            PaStreamParameters* outputParamsPtr = nullptr;
             if (mOutputDeviceIndex >= 0)
             {
+#ifdef __APPLE__
+                outputParameters.suggestedLatency = 0.f;
+#else
                 outputParameters.suggestedLatency = Pa_GetDeviceInfo(mOutputDeviceIndex)->defaultLowOutputLatency;
+#endif
                 outputParamsPtr = &outputParameters;
             }
 
@@ -323,6 +329,17 @@ namespace nap
 
                 return false;
             }
+
+#ifdef __linux__
+			assert(mHostApiIndex >= 0);
+			if (getHostApiInfo(mHostApiIndex).type == PaHostApiTypeId::paALSA)
+			{
+				// Enable real-time priority when starting the audio thread.
+				// Allows ALSA to run at a high priority to prevent ordinary processes on the system from preempting audio playback
+				nap::Logger::debug("Enabling real time audio scheduling");
+				PaAlsa_EnableRealtimeScheduling(mStream, true);
+			}
+#endif
 
             return true;
         }
@@ -638,5 +655,7 @@ namespace nap
 			return true;
 		}
 
+
 	}
+	
 }

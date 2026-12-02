@@ -1,7 +1,8 @@
-cmake_minimum_required(VERSION 3.5)
-
+cmake_minimum_required(VERSION 3.19)
 if (DEFINED CMAKE_BUILD_TYPE)
-    if ("${CMAKE_BUILD_TYPE}" STREQUAL "Release")
+    if ("${CMAKE_BUILD_TYPE}" STREQUAL "Release" AND NOT CMAKE_OSX_ARCHITECTURES)
+        # Universal2 is the release default; an explicitly passed CMAKE_OSX_ARCHITECTURES wins,
+        # e.g. -DCMAKE_OSX_ARCHITECTURES=arm64 for arm64-only builds (libtorch is arm64-only)
         set(CMAKE_OSX_ARCHITECTURES arm64;x86_64)
     endif ()
 endif ()
@@ -9,10 +10,21 @@ endif ()
 project(NAP)
 
 set(NAP_ROOT ${CMAKE_CURRENT_LIST_DIR})
+
 include(${NAP_ROOT}/cmake/setup.cmake)
 include(${NAP_ROOT}/cmake/nap_utilities.cmake)
 
 setup()
+
+# Unit tests, enabled with -DNAP_BUILD_TESTS=ON. Must be set before the
+# add_subdirectory() calls below: enable_testing() has to be in effect when
+# the modules register their tests.
+option(NAP_BUILD_TESTS "Build unit tests" OFF)
+if (NAP_BUILD_TESTS)
+    enable_testing()
+endif ()
+
+set(NAP_BUILD_CONTEXT source) # This is here just to guarantee backwards compatibility with 0.6 style NAP modules
 
 add_subdirectory(utility)
 add_subdirectory(rtti)
@@ -29,21 +41,23 @@ add_subdirectory(system_modules/napimgui)
 add_subdirectory(system_modules/napparameter)
 add_subdirectory(system_modules/napparametergui)
 add_subdirectory(system_modules/napcameracontrol)
+add_subdirectory(system_modules/napapi)
 add_subdirectory(system_modules/napaudio)
-add_subdirectory(system_modules/napportaudio)
 add_subdirectory(system_modules/napmidi)
 #add_subdirectory(system_modules/naposc)
+add_subdirectory(system_modules/napportaudio)
 add_subdirectory(system_modules/napudp)
 add_subdirectory(system_modules/napasio)
-add_subdirectory(system_modules/napapi)
 add_subdirectory(system_modules/napcalendar)
 add_subdirectory(system_modules/napsequence)
 add_subdirectory(system_modules/napsequencegui)
 add_subdirectory(system_modules/naprenderadvanced)
+add_subdirectory(system_modules/napfft)
+add_subdirectory(system_modules/napvideo)
 
 set(NAP_BUILD_CONTEXT source) # This is here just to guarantee backwards compatibility with 0.6 style NAP modules
 add_subdirectory_modules(modules)
-add_subdirectory_apps(apps)
+add_subdirectory_projects(apps)
 
 add_subdirectory(demos/helloworld)
 add_subdirectory(demos/audioplayback)
@@ -55,6 +69,14 @@ add_subdirectory(demos/computeflocking)
 add_subdirectory(demos/lightsandshadow)
 add_subdirectory(demos/spotlight)
 add_subdirectory(demos/skybox)
+add_subdirectory(demos/dynamicgeo)
+add_subdirectory(demos/heightmap)
+add_subdirectory(demos/audiovisualfft)
+add_subdirectory(demos/videomodulation)
+add_subdirectory(demos/computeparticles)
+if (DEFINED VST3SDK_DIR)
+    add_subdirectory(demos/exampleplugin)
+endif()
 
 add_subdirectory(tools/fbxconverter)
 if (DEFINED ENV{QT_DIR})

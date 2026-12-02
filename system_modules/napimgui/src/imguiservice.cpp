@@ -13,10 +13,10 @@
 #include <inputservice.h>
 #include <nap/core.h>
 #include <color.h>
-#include <SDL_clipboard.h>
-#include <SDL_properties.h>
-#include <SDL_mouse.h>
-#include <SDL_keyboard.h>
+#include <SDL3/SDL_clipboard.h>
+#include <SDL3/SDL_properties.h>
+#include <SDL3/SDL_mouse.h>
+#include <SDL3/SDL_keyboard.h>
 #include <nap/logger.h>
 #include <materialcommon.h>
 #include <sdlhelpers.h>
@@ -42,7 +42,7 @@ RTTI_END_CLASS
 // Ensures the current enabled context is local to the thread accessing it
 // Without thread local access the context is shared among gui instances
 //////////////////////////////////////////////////////////////////////////
-thread_local ImGuiContext* ImGuiTLS = nullptr;
+IMGUI_API thread_local ImGuiContext* ImGuiTLS = nullptr;
 
 namespace nap
 {
@@ -261,7 +261,8 @@ namespace nap
 		ImGui::GetStyle() = style;
 
 		// Attempt to load .ini settings
-		ImGui::LoadIniSettingsFromDisk(iniFile.c_str());
+		if (!iniFile.empty())
+			ImGui::LoadIniSettingsFromDisk(iniFile.c_str());
 
 		// Pop context
 		ImGui::SetCurrentContext(cur_context);
@@ -341,6 +342,22 @@ namespace nap
 	IMGuiService::IMGuiService(ServiceConfiguration* configuration) :
 		Service(configuration)
 	{}
+
+
+	void IMGuiService::resourcesReplaced(const std::vector<rtti::Object*>& objects)
+	{
+		// Cached descriptors are keyed on raw Texture2D pointers and reference the image
+		// views of the textures they were created for. Release the descriptor sets of every
+		// replaced texture, so that a new texture allocated at the same address cannot
+		// return a stale descriptor; new sets are created on first use. The sets are
+		// released once the GPU is idle. The old texture is still alive at this point, so
+		// its slot is moved to the trash bin instead of deleted.
+		for (rtti::Object* object : objects)
+		{
+			if (auto texture = rtti_cast<Texture2D>(object); texture != nullptr)
+				handleTextureDestroyed(*texture);
+		}
+	}
 
 
 	void IMGuiService::draw()
@@ -434,11 +451,13 @@ namespace nap
 		// Find window associated with event
 		const auto& input_event = static_cast<const WindowInputEvent&>(event);
 		RenderWindow* window = mRenderService->findWindow(input_event.mWindow);
-		assert(window != nullptr);
+		if (window == nullptr)
+			return nullptr;
 
 		// Get context for window
 		auto context = mContexts.find(window);
-		assert(context != mContexts.end());
+		if (context == mContexts.end())
+			return nullptr;
 
 		// Activate ImGUI Context
 		ImGui::SetCurrentContext(context->second->mContext);
@@ -509,6 +528,10 @@ namespace nap
 
 	ImTextureID IMGuiService::getTextureHandle(const nap::Texture2D& texture) const
 	{
+		// Destroy slots of textures that have been destroyed in the meantime; this cannot
+		// happen while their signal is emitting, which is why they are kept aside first.
+		mDescriptorDestroyedSlotTrashBin.clear();
+
 		// Check if the texture has been requested before
 		auto it = mDescriptors.find(&texture);
 		if (it != mDescriptors.end())
@@ -533,7 +556,40 @@ namespace nap
 
 		vkUpdateDescriptorSets(mRenderService->getDevice(), 1, write_desc, 0, NULL);
 		mDescriptors.emplace(std::make_pair(&texture, descriptor_set));
+
+		// Release the cached descriptor set when the texture is destroyed. Slots cannot be
+		// deleted while their signal is emitting, so they are moved into a graveyard first.
+		mDescriptorDestroyedSlots.emplace(&texture, std::make_unique<nap::Slot<>>([this, &texture]()
+			{
+				handleTextureDestroyed(texture);
+			}));
+		// The texture is const here, but connecting to its destroyed signal does not modify it
+		const_cast<nap::Texture2D&>(texture).textureDestroyed.connect(*mDescriptorDestroyedSlots[&texture]);
 		return (ImTextureID)(descriptor_set);
+	}
+
+
+	void IMGuiService::handleTextureDestroyed(const nap::Texture2D& texture) const
+	{
+		// Release the cached descriptor set once the GPU is idle
+		auto it = mDescriptors.find(&texture);
+		if (it != mDescriptors.end())
+		{
+			VkDescriptorSet descriptor_set = it->second;
+			mRenderService->queueVulkanObjectDestructor([this, descriptor_set](RenderService&)
+				{
+					mAllocator->free(descriptor_set);
+				});
+			mDescriptors.erase(it);
+		}
+
+		// Keep the slot alive until after the signal has finished emitting
+		auto slot_it = mDescriptorDestroyedSlots.find(&texture);
+		if (slot_it != mDescriptorDestroyedSlots.end())
+		{
+			mDescriptorDestroyedSlotTrashBin.emplace_back(std::move(slot_it->second));
+			mDescriptorDestroyedSlots.erase(slot_it);
+		}
 	}
 
 
@@ -594,12 +650,16 @@ namespace nap
 		assert(mColorPalette != nullptr);
 
 		// Load all the default icons, bail if any of them fails to load
-		const auto& default_icons = icon::getDefaults();
-		for (const auto& icon_name : default_icons)
+		if (getCore().getProjectInfo() != nullptr)
 		{
-			if (!loadIcon(icon_name, getModule(), error))
-				return false;
+			const auto& default_icons = icon::getDefaults();
+			for (const auto& icon_name : default_icons)
+			{
+				if (!loadIcon(icon_name, getModule(), error))
+					return false;
+			}
 		}
+
 		return true;
 	}
 
@@ -636,6 +696,9 @@ namespace nap
 
 	void IMGuiService::preShutdown()
 	{
+		if (getCore().getProjectInfo() == nullptr)
+			return;
+
 		// Ensure ini directory exists
 		std::string dir = getCore().getProjectInfo()->getIniDir();
 		if (!utility::ensureDirExists(dir))

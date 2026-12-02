@@ -100,13 +100,13 @@ namespace nap
 		 */
 		Service& operator=(Service&&) = delete;
 
-	protected:
 		/**
 		 * Override this function to register specific object creators for classes associated with this module
 		 * @param factory the factory used by the resource manager to instantiate objects
 		 */
 		virtual void registerObjectCreators(rtti::Factory& factory)						{ }
 
+	protected:
 		/**
 		 * Override this function to register service dependencies
 		 * A service that depends on another service is initialized after all it's associated dependencies
@@ -172,6 +172,13 @@ namespace nap
 		 * Invoked when the resource manager is about to load resources
 		 */
 		virtual void preResourcesLoaded()												{ }
+
+		/**
+		 * Invoked when objects in the resource manager are about to be destroyed and replaced
+		 * by a (hot)load. Receives the old objects, which are still alive but destroyed
+		 * immediately after, allowing services to release cached data keyed on them.
+		 */
+		virtual void resourcesReplaced(const std::vector<rtti::Object*>& objects)		{ }
 
 		/**
 		 * Invoked after the resource manager successfully loaded resources
