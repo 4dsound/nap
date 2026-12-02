@@ -42,7 +42,9 @@ RTTI_END_CLASS
 // Ensures the current enabled context is local to the thread accessing it
 // Without thread local access the context is shared among gui instances
 //////////////////////////////////////////////////////////////////////////
-IMGUI_API thread_local ImGuiContext* ImGuiTLS = nullptr;
+// No IMGUI_API: thread-local data cannot have dll interface on Windows (C2492),
+// and the declaration in imconfig.h carries no IMGUI_API either
+thread_local ImGuiContext* ImGuiTLS = nullptr;
 
 namespace nap
 {

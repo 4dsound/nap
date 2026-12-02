@@ -5,7 +5,9 @@
 #include "portaudioservice.h"
 
 // Linux ALSA real-time scheduling
+#if defined(__linux__)
 #include <pa_linux_alsa.h>
+#endif
 
 // Std includes
 #include <iostream>
