@@ -30,6 +30,11 @@ namespace nap
 	/**
 	 * Keyboard key codes
 	 */
+	// KEY_EXECUTE is also a Windows registry access constant (winreg.h); undefine
+	// it so the enumerator name survives translation units that include windows.h
+#ifdef KEY_EXECUTE
+	#undef KEY_EXECUTE
+#endif
 	enum class EKeyCode : int
 	{
 		KEY_UNKNOWN = -1,
