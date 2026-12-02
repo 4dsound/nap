@@ -490,10 +490,10 @@ namespace nap
                                     // create polyline for each channel
                                     for(int channel = 0; channel < channels; channel++)
                                     {
-                                        if(position < audio_buffer->getBuffer().get()->channels[channel].size())
+                                        if(position < (*audio_buffer->getBuffer().get())[channel].size())
                                         {
                                             float part_of_height = 1.0f / static_cast<float>(channels);
-                                            float sample_value = audio_buffer->getBuffer().get()->channels[channel][position];
+                                            float sample_value = (*audio_buffer->getBuffer().get())[channel][position];
 
                                             float value = 1.0f - ((sample_value / 2.0f) + 0.5f) * part_of_height -
                                                           part_of_height * static_cast<float>(channel);

@@ -5,12 +5,6 @@
 #include "midiservice.h"
 #include "midiinputcomponent.h"
 
-#ifdef NAP_ENABLE_RTMIDI
-    #include "midiport/midiinputport.h"
-    #include "midiport/midioutputport.h"
-    #include "midiport/midiportinfo.h"
-#endif
-
 #include <nap/logger.h>
 #include <utility/stringutils.h>
 
@@ -28,15 +22,6 @@ namespace nap
 
     bool MidiService::init(nap::utility::ErrorState& errorState)
     {
-#ifdef NAP_ENABLE_RTMIDI
-        // When RtMdidi is enabled, try to initialize it and poll for available ports
-        MidiPortInfo portInfo;
-        if (!portInfo.init(errorState))
-            return false;
-
-        // Print available midi ports
-        portInfo.printPorts();
-#endif
         return true;
     }
     

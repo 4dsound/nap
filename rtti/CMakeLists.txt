@@ -27,7 +27,7 @@ set_target_properties(${PROJECT_NAME} PROPERTIES INSTALL_RPATH "$ORIGIN")
 set_target_properties(${PROJECT_NAME} PROPERTIES PREFIX "")
 
 if (MSVC)
-    include(GenerateExportheader)
+    include(GenerateExportHeader)
     GENERATE_EXPORT_HEADER(${PROJECT_NAME})
 endif()
 

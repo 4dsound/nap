@@ -11,7 +11,6 @@
 // Audio includes
 #include <audio/service/audioservice.h>
 #include <audio/node/outputnode.h>
-#include <audio/node/pullnode.h>
 #include <audio/component/audiocomponentbase.h>
 
 // RTTI

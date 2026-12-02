@@ -9,7 +9,7 @@ set(CMAKE_IMPORT_FILE_VERSION 1)
 set_property(TARGET RTTR::Core APPEND PROPERTY IMPORTED_CONFIGURATIONS RELEASE)
 set_target_properties(RTTR::Core PROPERTIES
   IMPORTED_LOCATION_RELEASE "${_IMPORT_PREFIX}/bin/librttr_core.0.9.6.dylib"
-  IMPORTED_SONAME_RELEASE "librttr_core.0.9.6.dylib"
+  IMPORTED_SONAME_RELEASE "@rpath/librttr_core.0.9.6.dylib"
   )
 
 list(APPEND _cmake_import_check_targets RTTR::Core )

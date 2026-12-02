@@ -3,6 +3,7 @@
     "mID": "ModuleInfo",
     "RequiredModules": [
         "napmidi",
+        "naprtmidi",
         "naposc",
         "napscene",
         "napmath"

@@ -22,6 +22,8 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+      with:
+        lfs: true
 
     - name: Install prerequisites
       shell: bash
@@ -40,19 +42,10 @@ jobs:
       if: matrix.os == 'ubuntu-latest'
       run: xvfb-run sh package_app.sh helloworld -b build -t -d
 
-    - name: Build win
+    - name: Build and test win
       shell: bash
       if: matrix.os == 'windows-latest'
-      run: sh package_app.sh helloworld -b build
-
-    - name: Test win with software OpenGL
-      shell: bash
-      if: matrix.os == 'windows-latest'
-      run: |
-        curl -L -o mesa.7z https://github.com/pal1000/mesa-dist-win/releases/download/26.2.5/mesa3d-26.2.5-release-msvc.7z
-        7z x mesa.7z -omesa
-        cp mesa/x64/*.dll install/*/
-        sh tools/buildsystem/test.sh install/*/helloworld.exe
+      run: sh package_app.sh helloworld -b build -t -d
 
     - name: Build and test macos
       shell: bash
