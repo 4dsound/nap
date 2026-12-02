@@ -6,6 +6,7 @@
 #include "stringutils.h"
 
 // Std Includes
+#include <cstdint>
 #include <regex>
 #include <cctype>
 #include <string.h>
