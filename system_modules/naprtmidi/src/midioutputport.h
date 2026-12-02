@@ -5,7 +5,7 @@
 #pragma once
 
 // Local Includes
-#include "midiservice.h"
+#include <midiservice.h>
 #include "midiportinfo.h"
 
 // Nap includes

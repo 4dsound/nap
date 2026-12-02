@@ -1,0 +1,17 @@
+{
+    "Type": "nap::ModuleInfo",
+    "mID": "ModuleInfo",
+    "RequiredModules": [
+        "napmidi"
+    ],
+    "WindowsDllSearchPaths": [],
+    "LibrarySearchPaths": {
+        "Linux": [
+            "{ROOT}/system_modules/naprtmidi/thirdparty/rtmidi/linux/{BUILD_ARCH}/lib"
+        ],
+        "macOS": [
+            "{ROOT}/system_modules/naprtmidi/thirdparty/rtmidi/macos/{BUILD_ARCH}/lib"
+        ],
+        "Windows": []
+    }
+}

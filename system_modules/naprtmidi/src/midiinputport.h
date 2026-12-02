@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "midiservice.h"
+#include <midiservice.h>
 #include "midiportinfo.h"
 
 // Nap includes
