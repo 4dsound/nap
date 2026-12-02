@@ -1,3 +1,16 @@
+include(${NAP_ROOT}/cmake/nap_utilities.cmake)
+
+if (APPLE)
+    # Prebuilt import libraries: libssl and libcrypto (see thirdparty/openssl)
+    add_subdirectory(thirdparty/openssl)
+    target_link_import_library(${PROJECT_NAME} ssl)
+    target_link_import_library(${PROJECT_NAME} crypto)
+    target_link_import_library(${static_target} ssl${static_suffix})
+    target_link_import_library(${static_target} crypto${static_suffix})
+    add_license(openssl ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/openssl/LICENSE)
+    return()
+endif ()
+
 # Find openssl dependency
 if(NOT TARGET openssl)
     find_package(openssl REQUIRED)

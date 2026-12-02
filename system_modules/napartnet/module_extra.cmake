@@ -1,3 +1,14 @@
+include(${NAP_ROOT}/cmake/nap_utilities.cmake)
+
+if (APPLE)
+    # Prebuilt import library (see thirdparty/libartnet)
+    add_subdirectory(thirdparty/libartnet)
+    target_link_import_library(${PROJECT_NAME} artnet)
+    target_link_import_library(${static_target} artnet${static_suffix})
+    add_license(artnet ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/libartnet/source/COPYING)
+    return()
+endif()
+
 if(NOT TARGET artnet)
     find_package(artnet REQUIRED)
 endif()

@@ -1,3 +1,14 @@
+include(${NAP_ROOT}/cmake/nap_utilities.cmake)
+
+if (APPLE)
+    # Prebuilt import library (see thirdparty/serial)
+    add_subdirectory(thirdparty/serial)
+    target_link_import_library(${PROJECT_NAME} serial)
+    target_link_import_library(${static_target} serial${static_suffix})
+    add_license(serial ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/serial/source/README.md)
+    return()
+endif()
+
 if(NOT TARGET serial)
     find_package(serial REQUIRED)
 endif()

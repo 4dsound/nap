@@ -1,13 +1,11 @@
-if(NAP_BUILD_CONTEXT MATCHES "source")
-    # Get NanoSVG
-    find_package(nanosvg REQUIRED)
-    target_include_directories(${PROJECT_NAME} PUBLIC ${NANOSVG_INCLUDE_DIRS})
-    target_compile_definitions(${PROJECT_NAME} PUBLIC NANOSVG_IMPLEMENTATION PUBLIC NANOSVG_ALL_COLOR_KEYWORDS)
+include(${NAP_ROOT}/cmake/nap_utilities.cmake)
 
-    # Package NanoSVG into platform release
-    install(FILES ${NANOSVG_DIR}/LICENSE.txt ${NANOSVG_DIR}/README.md DESTINATION thirdparty/nanosvg)
-    install(DIRECTORY ${NANOSVG_INCLUDE_DIRS}/ DESTINATION thirdparty/nanosvg/include)
-else()
-    # Install NanoSVG license into packaged project
-    install(FILES ${THIRDPARTY_DIR}/nanosvg/LICENSE.txt DESTINATION licenses/NanoSVG)
-endif()
+# NanoSVG is header-only, sources live in thirdparty/nanosvg/src
+set(NANOSVG_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/nanosvg/src)
+target_include_directories(${PROJECT_NAME} PUBLIC ${NANOSVG_INCLUDE_DIR})
+target_include_directories(${static_target} INTERFACE ${NANOSVG_INCLUDE_DIR})
+
+target_compile_definitions(${PROJECT_NAME} PUBLIC NANOSVG_IMPLEMENTATION NANOSVG_ALL_COLOR_KEYWORDS)
+target_compile_definitions(${static_target} INTERFACE NANOSVG_IMPLEMENTATION NANOSVG_ALL_COLOR_KEYWORDS)
+
+add_license(nanosvg ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/nanosvg/LICENSE.txt)

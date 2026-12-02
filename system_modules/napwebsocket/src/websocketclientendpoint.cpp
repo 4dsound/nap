@@ -100,7 +100,7 @@ namespace nap
                              asio::ssl::context::single_dh_use);
 
             ctx->set_verify_mode(asio::ssl::verify_peer);
-            ctx->set_verify_callback(bind(&SecureWebSocketClientEndPoint::verifyCertificate,
+            ctx->set_verify_callback(std::bind(&SecureWebSocketClientEndPoint::verifyCertificate,
                                           this,
                                           mHostName.c_str(),
                                           std::placeholders::_1, std::placeholders::_2));

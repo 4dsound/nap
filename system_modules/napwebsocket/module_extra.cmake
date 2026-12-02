@@ -1,21 +1,20 @@
-# Find websocketpp dependency
-if(NOT TARGET websocketpp)
-    find_package(websocketpp REQUIRED)
-endif()
+include(${NAP_ROOT}/cmake/nap_utilities.cmake)
 
-if(NAP_BUILD_CONTEXT MATCHES "source")
-    target_include_directories(${PROJECT_NAME} PUBLIC ${WEBSOCKETPP_INCLUDE_DIR})
+# websocketpp is header-only, headers live in thirdparty/websocketpp/install/include
+set(WEBSOCKETPP_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/websocketpp/install/include)
+target_include_directories(${PROJECT_NAME} PUBLIC ${WEBSOCKETPP_INCLUDE_DIR})
+target_include_directories(${static_target} INTERFACE ${WEBSOCKETPP_INCLUDE_DIR})
 
-    # preprocessor
-    target_compile_definitions(${PROJECT_NAME} PUBLIC _WEBSOCKETPP_CPP11_INTERNAL_)
+# preprocessor
+target_compile_definitions(${PROJECT_NAME} PUBLIC _WEBSOCKETPP_CPP11_INTERNAL_)
+target_compile_definitions(${static_target} INTERFACE _WEBSOCKETPP_CPP11_INTERNAL_)
 
-    # Package websocket into platform release
-    set(websocket_dest_dir system_modules/${PROJECT_NAME}/thirdparty/websocketpp)
-    install(DIRECTORY ${WEBSOCKETPP_INCLUDE_DIR} DESTINATION ${websocket_dest_dir}/install)
-    install(FILES ${WEBSOCKETPP_LICENSE_FILES} DESTINATION ${websocket_dest_dir})
-else()
-    add_include_to_interface_target(napwebsocket ${WEBSOCKETPP_INCLUDE_DIR})
-    add_define_to_interface_target(napwebsocket _WEBSOCKETPP_CPP11_INTERNAL_)
+if (APPLE)
+    # The TLS transport uses OpenSSL, provided by napopenssl's import libraries
+    target_link_import_library(${PROJECT_NAME} ssl)
+    target_link_import_library(${PROJECT_NAME} crypto)
+    target_link_import_library(${static_target} ssl${static_suffix})
+    target_link_import_library(${static_target} crypto${static_suffix})
+endif ()
 
-    install(FILES ${WEBSOCKETPP_LICENSE_FILES} DESTINATION licenses/WebSocket++)
-endif()
+add_license(websocketpp ${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/websocketpp/COPYING)

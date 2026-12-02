@@ -23,6 +23,7 @@ namespace nap
 
         auto& node_manager = audio_service->getNodeManager();
         mAudioClockProcess = node_manager.makeSafe<SequencePlayerAudioClockProcess>(node_manager);
+        node_manager.registerRootProcess(mAudioClockProcess.get());
         mAudioClockProcess->connectSlot(mUpdateSlot);
     }
 
@@ -35,6 +36,13 @@ namespace nap
 
     void SequencePlayerAudioClock::stop()
     {
+        if (mAudioClockProcess.get() == nullptr)
+            return;
+
+        auto* audio_service = mService.getCore().getService<audio::AudioService>();
+        assert(audio_service!=nullptr);
+        audio_service->getNodeManager().unregisterRootProcess(mAudioClockProcess.get());
+
         mAudioClockProcess->disconnectUpdateSlot(mUpdateSlot);
     }
 
@@ -43,14 +51,10 @@ namespace nap
             :audio::Process(nodeManager)
     {
         mTime = nodeManager.getSampleTime();
-        getNodeManager().registerRootProcess(*this);
     }
 
 
-    SequencePlayerAudioClockProcess::~SequencePlayerAudioClockProcess() noexcept
-    {
-        getNodeManager().unregisterRootProcess(*this);
-    }
+    SequencePlayerAudioClockProcess::~SequencePlayerAudioClockProcess() noexcept = default;
 
 
     void SequencePlayerAudioClockProcess::connectSlot(Slot<double>& slot)
