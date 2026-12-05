@@ -56,6 +56,10 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE MODULE_NAME=${PROJECT_NAME})
 file(READ ${CMAKE_CURRENT_SOURCE_DIR}/module.json module_json)
 string(JSON required_modules_json GET ${module_json} RequiredModules)
 string(JSON required_module_count LENGTH ${module_json} RequiredModules)
+# Clear any inherited values: a module nested inside another module directory
+# inherits that module's required_modules from its parent scope
+set(required_modules)
+set(required_modules_static)
 set(module_index 0)
 while(NOT ${module_index} EQUAL ${required_module_count})
     string(JSON module GET ${required_modules_json} ${module_index})

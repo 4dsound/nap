@@ -117,6 +117,9 @@ target_link_libraries(${PROJECT_NAME} PRIVATE sdk vstgui_support)
 # Read required modules from the vst json file
 string(JSON required_modules_json GET ${vst_json} RequiredModules)
 string(JSON required_module_count LENGTH ${vst_json} RequiredModules)
+# Clear any inherited value: a plugin nested inside a module directory inherits
+# that module's required_modules (shared names) from its parent scope
+set(required_modules)
 set(module_index 0)
 while(NOT ${module_index} EQUAL ${required_module_count})
 	string(JSON module GET ${required_modules_json} ${module_index})
