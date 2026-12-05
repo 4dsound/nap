@@ -47,7 +47,7 @@ namespace nap
 		// Copy over list of accepted calls
 		std::vector<ResourcePtr<APISignature>>& methods = getComponent<APIComponent>()->mSignatures;
 		for (const auto& method : methods)
-			mSignatures.emplace(std::make_pair(method->mID, method.get()));
+			mSignatures.emplace(std::make_pair(utility::stripNamespace(method->mID), method.get()));
 
 		return true;
 	}
@@ -78,16 +78,18 @@ namespace nap
 
 	nap::APICallBack& APIComponentInstance::getOrCreateCallback(const APISignature& signature)
 	{
+		std::string name = utility::stripNamespace(signature.mID);
+
 		// See if we haven an existing callback
-		auto it = mCallbacks.find(signature.mID);
+		auto it = mCallbacks.find(name);
 		if (it != mCallbacks.end())
 			return *(it->second);
 
 		// Create one otherwise
-		assert(findSignature(signature.mID) != nullptr);	///< signature not represented by this component
+		assert(findSignature(name) != nullptr);	///< signature not represented by this component
 		std::unique_ptr<APICallBack> new_callback(std::make_unique<APICallBack>(signature));
 		APICallBack* call_ptr = new_callback.get();
-		mCallbacks.emplace(std::make_pair(signature.mID, std::move(new_callback)));
+		mCallbacks.emplace(std::make_pair(name, std::move(new_callback)));
 		return *call_ptr;
 	}
 
