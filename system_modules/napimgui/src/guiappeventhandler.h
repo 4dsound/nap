@@ -55,6 +55,5 @@ namespace nap
 		std::unique_ptr<SDLEventConverter> mEventConverter = nullptr;
 		IMGuiService* mGuiService = nullptr;
 		bool mTouchGeneratesMouseEvents = true;
-		bool mLoggedFirstMouseDown = false;
 	};
 }

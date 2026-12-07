@@ -10,8 +10,6 @@
 #include <sdlinputservice.h>
 #include <nap/logger.h>
 #include <SDL3/SDL_hints.h>
-#include <SDL3/SDL_mouse.h>
-#include <SDL3/SDL_video.h>
 
 RTTI_BEGIN_CLASS_NO_DEFAULT_CONSTRUCTOR(nap::GUIAppEventHandler)
 	RTTI_CONSTRUCTOR(nap::App&)
@@ -24,6 +22,14 @@ namespace nap
 		if (!setTouchGeneratesMouseEvents(true))
 		{
 			nap::Logger::warn("Unable to control if touch input generates mouse events");
+		}
+
+		// Ensure the click that activates the application is delivered as a regular mouse click.
+		// Without it, macOS swallows the activating click, leaving the application unresponsive
+		// to the first mouse click after starting up in the background.
+		if (!SDL_SetHintWithPriority(SDL_HINT_MOUSE_FOCUS_CLICKTHROUGH, "1", SDL_HintPriority::SDL_HINT_OVERRIDE))
+		{
+			nap::Logger::warn("Unable to enable mouse focus click-through");
 		}
 	}
 
@@ -49,17 +55,6 @@ namespace nap
 			// Forward if we're not capturing the mouse in the GUI and it's a pointer event
 			if (mEventConverter->isMouseEvent(event))
 			{
-				// Diagnostic: log the mouse focus state on the first mouse button down after startup, to trace
-				// the intermittent issue where the app does not receive mouse clicks after starting up.
-				if (!mLoggedFirstMouseDown && event.type == SDL_EVENT_MOUSE_BUTTON_DOWN)
-				{
-					mLoggedFirstMouseDown = true;
-					SDL_Window* focus = SDL_GetMouseFocus();
-					uint32 focus_id = focus != nullptr ? SDL_GetWindowID(focus) : 0;
-					nap::Logger::info("First mouse down: event window %u, mouse focus window %u%s",
-						event.button.windowID, focus_id,
-						focus_id == event.button.windowID ? "" : " (focus mismatch)");
-				}
 				nap::InputEventPtr input_event = mEventConverter->translateMouseEvent(event);
 				if (input_event == nullptr)
 					continue;
