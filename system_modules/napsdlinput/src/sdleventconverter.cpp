@@ -10,6 +10,7 @@
 #include <SDL3/SDL_joystick.h>
 #include <SDL3/SDL_gamepad.h>
 #include <SDL3/SDL_keycode.h>
+#include <SDL3/SDL_video.h>
 
 namespace nap
 {
@@ -667,9 +668,21 @@ namespace nap
 
 	static nap::InputEvent* translateSDLKeyEvent(SDL_Event& sdlEvent, uint32 sdlType, const rtti::TypeInfo& eventType)
 	{
-		// Get window
+		// Get window. When SDL has no keyboard focus, e.g. after a startup race on macOS,
+		// key events arrive with window id 0. Fall back to the first window in that case:
+		// a key event without focus can only belong to the main window.
 		int window_id = static_cast<int>(sdlEvent.window.windowID);
 		SDL_Window* window = SDL_GetWindowFromID(window_id);
+		if (window == nullptr && window_id == 0)
+		{
+			int count = 0;
+			SDL_Window** windows = SDL_GetWindows(&count);
+			if (count > 0)
+			{
+				window = windows[0];
+				window_id = static_cast<int>(SDL_GetWindowID(window));
+			}
+		}
 		if (window == nullptr)
 			return nullptr;
 
