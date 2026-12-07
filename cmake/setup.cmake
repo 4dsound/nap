@@ -1,4 +1,9 @@
 macro(setup)
+    if (APPLE)
+        # Set before the VST3 SDK is added, otherwise vstgui is built for macOS 14.0 while we link against 11.0
+        set(CMAKE_OSX_DEPLOYMENT_TARGET 11.00 CACHE STRING "macOS deployment target" FORCE)
+    endif ()
+
     # Try find VST3 sdk and include
     # This is done before other setup, to isolate VST3 sdk project settings.
     if (NOT DEFINED VST3SDK_DIR)
@@ -187,15 +192,8 @@ macro(setup_build_tools)
         endif ()
     endif()
 
-    # We don't actively support and work on macOS anymore.
-    # This is not because we don't like their hardware, but because of the continuous tightening of restrictions of macOS,
-    # Including aggressive gate-keeping, required app singing, forcing specific data structures, vague licence policies,
-    # proprietary APIs, etc. It's simply not in line with our policies and what we stand for.
-    # Feel free to continue support for macOS on your end.
     if(APPLE)
         message(STATUS "This is a NAP fork that supports macOS universal2 binary builds for Apple Silicon")
-        #message(FATAL_ERROR "macOS is no longer supported as a target operating system. Our development focus has shifted to ensure compatibility with other open platforms.")
-        set(CMAKE_OSX_DEPLOYMENT_TARGET 11.00)
     endif()
 
     # We don't actively support and work on Python bindings anymore.
