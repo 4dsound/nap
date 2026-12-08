@@ -157,6 +157,28 @@ add_custom_command(
 		COMMAND ${CMAKE_COMMAND} -E copy_directory ${source_data_dir} ${output_data_dir}
 )
 
+# Copy a trimmed Python stdlib into the bundle when the plugin requires
+# nappython. The trim lists live in nappython's cmake/python_stdlib.cmake.
+# Ships in Contents/Resources because codesign rejects subdirectories inside
+# Contents/MacOS. Copied from the module's own stdlib, so no ordering
+# dependency on nappython's POST_BUILD.
+if (APPLE AND "nappython_static" IN_LIST required_modules)
+	include(${NAP_ROOT}/modules/nappython/cmake/python_stdlib.cmake)
+	set(python_stdlib_dst ${output_resources_dir}/lib/python3.11)
+	foreach(item ${python_stdlib_dirs})
+		add_custom_command(
+				TARGET ${PROJECT_NAME} POST_BUILD
+				COMMAND ${CMAKE_COMMAND} -E copy_directory ${python_stdlib_src}/${item} ${python_stdlib_dst}/${item}
+		)
+	endforeach()
+	foreach(f ${python_stdlib_files})
+		add_custom_command(
+				TARGET ${PROJECT_NAME} POST_BUILD
+				COMMAND ${CMAKE_COMMAND} -E copy ${python_stdlib_src}/${f} ${python_stdlib_dst}/${f}
+		)
+	endforeach()
+endif()
+
 if (NOT DEFINED CODE_SIGNATURE)
 	set(CODE_SIGNATURE "-")
 endif ()
@@ -169,6 +191,8 @@ install(DIRECTORY "${lib_dir}"
 		PATTERN "*.*"
 		PATTERN "*.a" EXCLUDE
 		PATTERN "*.json" EXCLUDE
+		# The stdlib ships in Contents/Resources/lib, see the POST_BUILD copy above
+		PATTERN "python3.11" EXCLUDE
 )
 
 if(SMTG_MAC)
