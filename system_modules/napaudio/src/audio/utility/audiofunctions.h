@@ -51,7 +51,7 @@ namespace nap
 
 
 		/**
-		 * Convert a midi notenumber format pitch (floating point for microtonal precision) to a frequency in Herz.
+		 * Convert a midi notenumber format pitch (floating point for microtonal precision) to a frequency in Hertz.
 		 * @param pitch in semitones. A pitch of 57 equals 220Hz.
 		 * @return frequency in Hz.
 		 */
@@ -66,7 +66,7 @@ namespace nap
 
 
 		/**
-		 * Convert a frequency in Herz to a midi notenumber format pitch (floating point for microtonal precision).
+		 * Convert a frequency in Hertz to a midi notenumber format pitch (floating point for microtonal precision).
 		 * @param frequency in Hz.
 		 * @return pitch in semitones. A pitch of 57 equals 220Hz.
 		 */
