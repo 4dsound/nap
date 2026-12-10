@@ -13,6 +13,7 @@
 #include <locale>
 #include <memory>
 #include <unordered_map>
+#include <cstdint>
 
 namespace nap
 {

@@ -7,7 +7,6 @@
 
 // External Includes
 #include <cstring>
-#include <cstdint>
 
 // clang-format off
 #include <sys/stat.h>
