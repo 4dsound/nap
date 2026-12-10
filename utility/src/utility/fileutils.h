@@ -11,6 +11,7 @@
 // External Includes
 #include <string>
 #include <vector>
+#include <cstdint>
 
 namespace nap
 {

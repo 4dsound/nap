@@ -51,7 +51,7 @@ namespace nap
 
 
 		/**
-		 * Convert a midi notenumber format pitch (floating point for microtonal precision) to a frequency in Herz.
+		 * Convert a midi notenumber format pitch (floating point for microtonal precision) to a frequency in Hertz.
 		 * @param pitch in semitones. A pitch of 57 equals 220Hz.
 		 * @return frequency in Hz.
 		 */
@@ -61,6 +61,20 @@ namespace nap
 			res /= 12.0;
 			res = pow(2.0, res);
 			res *= 220.0;
+			return res;
+		}
+
+
+		/**
+		 * Convert a frequency in Hertz to a midi notenumber format pitch (floating point for microtonal precision).
+		 * @param frequency in Hz.
+		 * @return pitch in semitones. A pitch of 57 equals 220Hz.
+		 */
+		inline float ftom(float frequency)
+		{
+			auto res = log2(frequency / 220.0);
+			res *= 12.0;
+			res += 57.0;
 			return res;
 		}
 
@@ -88,6 +102,34 @@ namespace nap
 				return 0;
 
 			return powf(10, db / 20.0);
+		}
+
+
+		/**
+		 * Convert a frequency in Hz to a normalized value between 0 and 1 logarithmically.
+		 * @param frequency The frequency in HZ to convert
+		 * @param minFrequency The minimum frequency available in the range
+		 * @param maxFrequency The maximum frquency availble in the range
+		 * @return normalized value between 0 and 1.
+		 */
+		inline float freqToNorm(float frequency, float minFrequency, float maxFrequency)
+		{
+			frequency = glm::clamp(frequency, minFrequency, maxFrequency);
+			return std::log(frequency / minFrequency) / std::log(maxFrequency / minFrequency);
+		}
+
+
+		/**
+		 * Convert a value between 0 and 1 to a frequency in Hz logarithmically.
+		 * @param norm Value between 0 and 1.
+		 * @param minFrequency Frequency corresponding to 0.
+		 * @param maxFrequency Frequency corresponding to 1.
+		 * @return frequency in Hz.
+		 */
+		inline float normToFreq(float norm, float minFrequency, float maxFrequency)
+		{
+			norm = glm::clamp(norm, 0.0f, 1.0f);
+			return minFrequency * std::pow(maxFrequency / minFrequency, norm);
 		}
 
 	}
