@@ -10,6 +10,7 @@
 #include <cctype>
 #include <string.h>
 #include <algorithm>
+#include <cstdint>
 
 namespace nap
 {
